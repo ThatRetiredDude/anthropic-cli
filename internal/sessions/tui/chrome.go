@@ -86,8 +86,30 @@ func metaLine(sessionID, consoleURL string, width int) string {
 	if consoleURL == "" || room < 12 {
 		return left
 	}
-	if w := lipgloss.Width(consoleURL); w > room {
-		consoleURL = "…" + string([]rune(consoleURL)[w-room+1:])
+	if lipgloss.Width(consoleURL) > room {
+		consoleURL = clipLeft(consoleURL, room)
 	}
 	return spread(left, stDim.Render(consoleURL), width-1)
+}
+
+// clipLeft keeps the trailing runes of s that fit within width cells alongside
+// a leading "…", measuring display cell width rather than indexing []rune with
+// a cell offset so wide Unicode characters cannot panic or exceed width.
+func clipLeft(s string, width int) string {
+	if width <= 1 {
+		return "…"
+	}
+	runes := []rune(s)
+	budget := width - lipgloss.Width("…")
+	start := len(runes)
+	for start > 0 {
+		if lipgloss.Width(string(runes[start-1:])) > budget {
+			break
+		}
+		start--
+	}
+	for start < len(runes) && lipgloss.Width(string(runes[start])) == 0 {
+		start++
+	}
+	return "…" + string(runes[start:])
 }
